@@ -58,7 +58,7 @@ const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const currentTheme = () => root.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
 function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]:not([media])') || Object.assign(document.createElement('meta'), { name: 'theme-color' });
-  meta.content = currentTheme() === 'dark' ? '#111418' : '#f6f4ef';
+  meta.content = getComputedStyle(root).getPropertyValue('--bg').trim() || (currentTheme() === 'dark' ? '#111418' : '#f6f4ef');
   document.head.appendChild(meta);
 }
 $('#theme-toggle').addEventListener('click', () => {
@@ -67,6 +67,45 @@ $('#theme-toggle').addEventListener('click', () => {
   try { localStorage.setItem('theme', next); } catch (e) { /* stockage indisponible */ }
   syncThemeColor();
 });
+
+/* ---------------- Palette de couleurs (au choix du visiteur) ---------------- */
+const PALETTES = ['origine', 'rouge', 'jaune', 'vert'];
+const palBtn = $('#palette-toggle');
+const palMenu = $('#palette-menu');
+const palItems = palMenu ? [...palMenu.querySelectorAll('[data-palette]')] : [];
+function syncPalette() {
+  const cur = root.dataset.palette || 'origine';
+  palItems.forEach(b => b.setAttribute('aria-checked', String(b.dataset.palette === cur)));
+}
+function setPalette(name) {
+  if (!PALETTES.includes(name)) return;
+  if (name === 'origine') delete root.dataset.palette; else root.dataset.palette = name;
+  try { localStorage.setItem('palette', name); } catch (e) { /* stockage indisponible */ }
+  syncPalette();
+  syncThemeColor();
+  document.dispatchEvent(new CustomEvent('palettechange'));
+}
+function openPalette(open) {
+  if (!palMenu) return;
+  palMenu.hidden = !open;
+  palBtn.setAttribute('aria-expanded', String(open));
+  if (open) (palItems.find(b => b.getAttribute('aria-checked') === 'true') || palItems[0])?.focus();
+}
+if (palBtn && palMenu) {
+  syncPalette();
+  palBtn.addEventListener('click', e => { e.stopPropagation(); openPalette(palMenu.hidden); });
+  palItems.forEach(b => b.addEventListener('click', () => { setPalette(b.dataset.palette); openPalette(false); palBtn.focus(); }));
+  palMenu.addEventListener('keydown', e => {
+    const i = palItems.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      palItems[(i + (e.key === 'ArrowDown' ? 1 : -1) + palItems.length) % palItems.length].focus();
+    }
+  });
+  document.addEventListener('click', e => { if (!palMenu.hidden && !e.target.closest('.palette-wrap')) openPalette(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !palMenu.hidden) { openPalette(false); palBtn.focus(); } });
+}
+syncThemeColor();
 
 /* ---------------- Navigation ---------------- */
 const nav = $('#nav');
@@ -826,6 +865,14 @@ let restartTypewriter = () => {};
   const canvas = $('#hero-stars');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
+  // Couleurs des étoiles : lues dans le CSS, pour suivre la palette choisie
+  const starCol = { line: '150, 190, 240', mouse: '240, 160, 102', dot: '225, 236, 250' };
+  const readStarColors = () => {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of ['line', 'mouse', 'dot']) { const v = cs.getPropertyValue('--star-' + k).trim(); if (v) starCol[k] = v; }
+  };
+  readStarColors();
+  document.addEventListener('palettechange', () => { readStarColors(); if (!running) draw(); });
   const LINK = 110, LINK2 = LINK * LINK, MOUSE = 170;
   const BUCKETS = 4;            // lignes et étoiles regroupées par opacité : 8 tracés par image au lieu de plusieurs centaines
   const FRAME_MS = 1000 / 30;   // 30 images/s suffisent pour un mouvement aussi lent
@@ -881,14 +928,14 @@ let restartTypewriter = () => {};
       }
     }
     ctx.lineWidth = 0.6;
-    links.forEach((path, k) => { ctx.strokeStyle = `rgba(150, 190, 240, ${((k + 0.5) / BUCKETS) * 0.16})`; ctx.stroke(path); });
-    if (mouse.x > -9999) toMouse.forEach((path, k) => { ctx.strokeStyle = `rgba(240, 160, 102, ${((k + 0.5) / BUCKETS) * 0.55})`; ctx.stroke(path); });
+    links.forEach((path, k) => { ctx.strokeStyle = `rgba(${starCol.line}, ${((k + 0.5) / BUCKETS) * 0.16})`; ctx.stroke(path); });
+    if (mouse.x > -9999) toMouse.forEach((path, k) => { ctx.strokeStyle = `rgba(${starCol.mouse}, ${((k + 0.5) / BUCKETS) * 0.55})`; ctx.stroke(path); });
     const dots = Array.from({ length: BUCKETS }, () => new Path2D());
     for (const s of stars) {
       const k = Math.min(BUCKETS - 1, Math.floor((0.5 + 0.5 * Math.sin(s.t)) * BUCKETS));
       dots[k].moveTo(s.x + s.r, s.y); dots[k].arc(s.x, s.y, s.r, 0, Math.PI * 2);
     }
-    dots.forEach((path, k) => { ctx.fillStyle = `rgba(225, 236, 250, ${0.35 + 0.45 * ((k + 0.5) / BUCKETS)})`; ctx.fill(path); });
+    dots.forEach((path, k) => { ctx.fillStyle = `rgba(${starCol.dot}, ${0.35 + 0.45 * ((k + 0.5) / BUCKETS)})`; ctx.fill(path); });
   }
 
   function loop(ts) {
