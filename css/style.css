@@ -293,6 +293,12 @@ strong { font-weight: 700; }
 .gear-a { transform-origin: 240px 236px; animation-name: spin; animation-duration: 40s; }
 .gear-b { transform-origin: 421.2px 367.7px; animation-name: spinBack; animation-duration: 24s; }
 .hero-drawing:hover .gear-a, .hero-drawing:hover .gear-b { animation-play-state: paused; }
+/* Version 3D (js/gears3d.js) : le canvas passe sous les cotes et remplace les roues à plat */
+.gears-stage { position: relative; max-width: 600px; margin-inline: auto; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+.gears-stage.dragging { cursor: grabbing; }
+.gears-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gears-stage .blueprint { position: relative; }
+.is-3d .gear-a, .is-3d .gear-b { animation: none; opacity: 0; transition: opacity .9s ease; }
 .drawing-caption { text-align: center; margin-top: .6rem; font-family: var(--font-mono); font-size: .7rem; letter-spacing: .06em; color: var(--h-muted); }
 
 /* Animation d'entrée du dessin */

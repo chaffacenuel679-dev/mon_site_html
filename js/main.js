@@ -979,3 +979,9 @@ if (finePointer && !reduceMotion) {
     btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
   });
 }
+
+/* ---------------- Engrenages du hero en 3D ---------------- */
+// Chargés à part : la page s'affiche sans les attendre, et le dessin d'origine reste en cas d'échec
+import('./gears3d.js')
+  .then(m => m.initGears3D($('.hero-drawing'), { reduceMotion }))
+  .catch(err => console.warn('Engrenages 3D indisponibles :', err));

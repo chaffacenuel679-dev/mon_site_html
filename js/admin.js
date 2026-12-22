@@ -388,7 +388,8 @@ $('#new-project').addEventListener('click', () => openEditor());
 
 function renderPhotos() {
   const imgs = state.images;
-  $('#photos-count').textContent = imgs.length ? `${imgs.length}/${MAX_PHOTOS}` : '';
+  $('#photos-count').textContent = `${imgs.length}/${MAX_PHOTOS}`;
+  $('#dropzone-title').textContent = imgs.length ? 'Ajouter d’autres photos' : 'Ajoute plusieurs photos';
   if (imgs.length && !imgs.some(i => i.key === state.coverKey)) state.coverKey = imgs[0].key;
   photoList.replaceChildren(...imgs.map((img, i) => {
     const isCover = img.key === state.coverKey;

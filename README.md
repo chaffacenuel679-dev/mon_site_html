@@ -17,6 +17,7 @@ js/i18n.js            Version anglaise : détection de la langue et traductions 
 js/content.js         Textes par défaut (profil, parcours), catégories, glossaire FR → EN
 js/cv.js              Fabrication du CV PDF (français et anglais)
 js/vendor/            pdfmake (création du PDF) et qrcode-generator (QR code), licence MIT
+js/gears3d.js         Engrenages 3D de l'accueil (WebGL, sans bibliothèque)
 js/image-utils.js     Compression des photos dans le navigateur
 js/skills.js          Compétences : valeurs par défaut, icônes, rendu des cartes
 js/firebase.js        Chargement du SDK Firebase
