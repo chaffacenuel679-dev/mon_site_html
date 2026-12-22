@@ -64,7 +64,9 @@ export function t(key, vars = {}) {
 const STATIC_EN = {
   'skip': 'Skip to content',
   'nav.about': 'About', 'nav.path': 'Background', 'nav.skills': 'Skills', 'nav.projects': 'Projects', 'nav.contact': 'Contact',
-  'a.theme': 'Toggle light/dark theme', 'a.scroll': 'Scroll to the About section', 'a.close': 'Close',
+  'a.theme': 'Toggle light/dark theme', 'a.palette': 'Change colours',
+  'pal.title': 'Site colours', 'pal.origine': 'Blue and copper', 'pal.rouge': 'Red', 'pal.jaune': 'Yellow', 'pal.vert': 'Light green',
+  'a.scroll': 'Scroll to the About section', 'a.close': 'Close',
   'a.prev': 'Previous photo', 'a.next': 'Next photo', 'a.logo': 'Back to top',
   'hero.hello': 'Hello, I’m', 'hero.role': 'I design',
   'hero.roleSr': 'I design mechanical parts, 3D models, Arduino builds, websites and AI solutions.',
