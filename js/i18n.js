@@ -25,6 +25,7 @@ const UI = {
     'photos': '{n} photos', 'featured': 'À la une', 'more': 'Voir le détail', 'project': 'Projet', 'untitled': 'Sans titre',
     'all': 'Tous', 'photo': 'Photo {n}', 'noPhoto': 'Aucune photo pour ce projet',
     'form.required': 'Merci de remplir votre nom, un email valide et votre message.',
+    'err.name': 'Indiquez votre nom.', 'err.email': 'Indiquez une adresse valide, par exemple jean@exemple.com.', 'err.message': 'Écrivez un message d\'au moins 5 caractères.',
     'form.sent': 'Merci ! Votre message a bien été envoyé. Je vous réponds rapidement.',
     'form.mailto': "Votre logiciel de messagerie va s'ouvrir pour envoyer le message.",
     'form.wait': "Message déjà envoyé. Patientez une minute avant d'en envoyer un autre.",
@@ -36,12 +37,14 @@ const UI = {
   },
   en: {
     'meta.title': 'Cénuel CHAFFA — Engineer in the making',
+    'meta.desc': 'Portfolio of Cénuel CHAFFA, Mechanical and Production Engineering student at INSTI Lokossa (Benin): design, 2D & 3D CAD, Arduino, web development and artificial intelligence.',
     'lang.switch': 'Passer en français',
     'menu.open': 'Open menu', 'menu.close': 'Close menu',
     'typed': ['mechanical parts', '3D models', 'Arduino builds', 'websites', 'AI solutions'],
     'photos': '{n} photos', 'featured': 'Featured', 'more': 'View details', 'project': 'Project', 'untitled': 'Untitled',
     'all': 'All', 'photo': 'Photo {n}', 'noPhoto': 'No photos for this project',
     'form.required': 'Please enter your name, a valid email address and your message.',
+    'err.name': 'Enter your name.', 'err.email': 'Enter a valid address, for example john@example.com.', 'err.message': 'Write a message of at least 5 characters.',
     'form.sent': "Thank you! Your message has been sent. I'll get back to you soon.",
     'form.mailto': 'Your email app will open so you can send the message.',
     'form.wait': 'Message already sent. Please wait a minute before sending another one.',
@@ -86,6 +89,7 @@ const STATIC_EN = {
   'skills.intro': 'Solid technical foundations, fuelled by constant curiosity for new technologies.',
   'projects.eyebrow': '04 — Work', 'projects.title': 'Projects &amp; achievements',
   'projects.intro': 'Academic work, parts I designed and made, electronic builds and digital projects.',
+  'net.error': 'The projects could not be loaded. Please check your internet connection.', 'net.retry': 'Try again',
   'projects.filters': 'Filter projects', 'projects.empty': 'No projects in this category yet.',
   'ex1.tag': 'Mechanical &amp; CAD', 'ex1.title': 'Designing a mechanical part',
   'ex1.desc': '3D modeling and design of a functional part, with stress analysis and suitable material selection.',
@@ -128,6 +132,20 @@ export function applyStatic(scope = document) {
   });
   document.documentElement.lang = lang;
   document.title = t('meta.title');
+  syncMeta();
+}
+
+/** Description, adresse canonique et langue annoncées aux moteurs de recherche. */
+function syncMeta() {
+  const desc = document.querySelector('meta[name="description"]');
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (!desc || !canonical) return;
+  if (!originals.has(desc)) originals.set(desc, desc.content);
+  desc.content = lang === 'en' ? t('meta.desc') : originals.get(desc);
+  // Seule l'adresse « ?lang=en » est la version anglaise officielle
+  const alternate = l => document.querySelector(`link[rel="alternate"][hreflang="${l}"]`).href;
+  canonical.href = alternate(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'fr');
+  document.querySelector('meta[property="og:locale"]')?.setAttribute('content', lang === 'en' ? 'en_GB' : 'fr_FR');
 }
 
 /** Change de langue, mémorise le choix et met à jour l'adresse (lien partageable). */

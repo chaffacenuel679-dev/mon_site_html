@@ -6,9 +6,6 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Administration — Portfolio</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/admin.css" />
   <script>
@@ -410,8 +407,9 @@
         <label class="dropzone" id="dropzone">
           <input id="f-files" type="file" accept="image/*" multiple class="visually-hidden" />
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 4v12M7 9l5-5 5 5"/></svg>
-          <strong>Glisse tes photos ici</strong>
-          <span>ou clique pour choisir · compressées automatiquement</span>
+          <strong id="dropzone-title">Ajoute plusieurs photos</strong>
+          <span>Clique (ou glisse-les ici) : tu peux en choisir 3 ou plus à la fois, ou les ajouter une par une.</span>
+          <span>Sur téléphone, appuie longuement sur la première photo pour en cocher d'autres.</span>
         </label>
         <ul class="photo-list" id="photo-list"></ul>
       </div>
