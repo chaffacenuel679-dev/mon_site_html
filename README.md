@@ -159,6 +159,9 @@ dans Firebase pour que tu puisses leur ajouter des photos.
   charge les contenus Firebase juste après l'affichage du haut de page (des squelettes
   s'affichent pendant l'attente) et met en pause les animations qui ne sont pas à l'écran.
   La page d'administration utilise le SDK Firebase complet.
+- **Connexion lente** : le contenu reçu est gardé dans le navigateur du visiteur ; à la visite suivante
+  il s'affiche tout de suite, puis il est mis à jour en arrière-plan. Si Firebase est injoignable,
+  un message et un bouton « Réessayer » s'affichent (jamais les projets d'exemple).
 - **Couvertures de projet** : elles sont téléchargées par chaque visiteur, elles sont donc
   limitées à ≈ 50 Ko. Si l'admin affiche « couvertures pouvant être allégées », clique sur
   **Alléger maintenant** (les photos en grand ne changent pas).

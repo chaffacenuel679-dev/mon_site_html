@@ -35,10 +35,10 @@ const state = {
   skills: null,                // cartes de compétences (null = valeurs par défaut)
   about: sanitizeAbout(null),  // textes de présentation et coordonnées
   parcours: null,              // formations et expériences (null = valeurs par défaut)
-  info: { gmpYear: 2, availability: 'open', cv: null }
+  info: { gmpYear: 2, availability: 'open', cv: undefined }   // cv : undefined = pas encore connu, null = aucun CV
 };
 
-$('#year').textContent = new Date().getFullYear();
+$('#year').textContent = $('#badge-year').textContent = new Date().getFullYear();
 
 /* ---------------- Langue ---------------- */
 applyStatic();
@@ -231,6 +231,12 @@ function spotlight(scope = document) {
 }
 spotlight();
 
+/** Boutons CV : place réservée tant qu'on ne sait pas, puis visibles si un CV a été généré dans l'administration. */
+function syncCvButtons() {
+  const ready = Boolean(state.info.cv?.updatedAt);
+  $$('.cv-download').forEach(b => { b.classList.toggle('ready', ready); b.hidden = !ready && state.info.cv !== undefined; });
+}
+
 /* ---------------- Haut de page, présentation et coordonnées ---------------- */
 function renderProfile() {
   const a = state.about;
@@ -261,8 +267,7 @@ function renderProfile() {
   const li = safeLink(a.linkedin);
   if (li) { $('#cl-linkedin').href = li; $('#cl-linkedin-text').textContent = li.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); }
   $('#cl-location-text').textContent = pick(a, 'location', lang);
-  // Boutons CV : visibles dès qu'un CV a été généré depuis l'administration
-  $$('.cv-download').forEach(b => { b.hidden = !state.info.cv?.updatedAt; });
+  syncCvButtons();
 }
 
 /* ---------------- Parcours : formations et expériences ---------------- */
@@ -394,7 +399,7 @@ function applyFilter(cat, animate = true) {
       }
     }
   });
-  emptyMsg.hidden = visible > 0;
+  emptyMsg.hidden = visible > 0 || !errorBox.hidden;
 }
 
 /* ---------------- Projets : rendu depuis Firestore ---------------- */
@@ -438,7 +443,7 @@ function renderProjects() {
   const shown = $('#projets .eyebrow')?.classList.contains('visible');
   if (state.projects?.length) {
     grid.replaceChildren(...state.projects.map((p, i) => renderProjectCard(p, i, shown)));
-  } else if (grid.firstElementChild !== staticExamples[0]) {
+  } else if (grid.firstElementChild !== staticExamples[0] && errorBox.hidden) {
     grid.replaceChildren(...staticExamples);
   }
   buildFilters();
@@ -449,50 +454,84 @@ function renderProjects() {
 /* ---------------- Chargement des contenus Firebase ---------------- */
 const SETTINGS_DOCS = ['profile', 'skills', 'info', 'about', 'parcours'];
 
-async function loadRemoteContent() {
-  const safety = setTimeout(() => root.classList.remove('remote-loading'), 4000);
+const CACHE_KEY = 'site-content';
+const errorBox = $('#projects-error');
+const timeout = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('Délai dépassé')), ms))]);
+
+/** Affiche les contenus publiés (reçus de Firebase, ou gardés de la visite précédente). */
+function applyContent({ settings, projects }) {
+  if (settings) {
+    const cards = sanitizeSkills(settings.skills?.cards);
+    state.skills = cards.length ? cards : null;
+    state.info = {
+      gmpYear: Number(settings.info?.gmpYear) || 2,
+      availability: AVAILABILITY[settings.info?.availability] ? settings.info.availability : 'open',
+      cv: settings.info?.cv || null
+    };
+    state.about = sanitizeAbout(settings.about || null);
+    state.parcours = Array.isArray(settings.parcours?.items) ? sanitizeParcours(settings.parcours.items) : null;
+    const photo = safeImage(settings.profile?.photo);
+    if (photo && aboutPhoto.src !== photo) {
+      aboutPhoto.removeAttribute('srcset');   // sinon le navigateur garderait la photo par défaut
+      aboutPhoto.src = photo;
+    }
+  }
+  if (projects) {
+    state.projects = sortProjects(projects);
+    projectsById.clear();
+    state.projects.forEach(p => projectsById.set(p.id, p));
+  }
+  renderAll();
+}
+
+function readCache() {
   try {
-    const { db, fs } = await getDb();
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+    return c?.settings && Array.isArray(c.projects) ? c : null;
+  } catch (e) { return null; }
+}
+
+let shownContent = '';   // évite de tout redessiner si rien n'a changé depuis la dernière visite
+async function loadRemoteContent() {
+  let failed = false;
+  try {
+    const { db, fs } = await timeout(getDb(), 25_000);
     // Deux requêtes en parallèle : les projets publiés et tous les réglages d'un coup
     const [projectsSnap, settingsSnap] = (await Promise.allSettled([
       fs.getDocs(fs.query(fs.collection(db, 'projects'), fs.where('published', '==', true))),
       fs.getDocs(fs.query(fs.collection(db, 'settings'), fs.where(fs.documentId(), 'in', SETTINGS_DOCS)))
-    ])).map(r => (r.status === 'fulfilled' ? r.value : null));
+    ].map(p => timeout(p, 30_000)))).map(r => (r.status === 'fulfilled' ? r.value : null));
 
-    const settings = Object.fromEntries((settingsSnap?.docs || []).map(d => [d.id, d.data()]));
-    if (settings.skills) {
-      const cards = sanitizeSkills(settings.skills.cards);
-      if (cards.length) state.skills = cards;
+    failed = !projectsSnap;
+    const content = {
+      settings: settingsSnap && Object.fromEntries(settingsSnap.docs.map(d => [d.id, d.data()])),
+      projects: projectsSnap && projectsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+    };
+    const json = JSON.stringify(content);
+    if (json !== shownContent) applyContent(content);
+    if (content.settings && content.projects) {
+      shownContent = json;
+      try { localStorage.setItem(CACHE_KEY, json); } catch (e) { /* stockage plein ou indisponible */ }
     }
-    if (settings.info) {
-      state.info = {
-        gmpYear: Number(settings.info.gmpYear) || 2,
-        availability: AVAILABILITY[settings.info.availability] ? settings.info.availability : 'open',
-        cv: settings.info.cv || null
-      };
-    }
-    if (settings.about) state.about = sanitizeAbout(settings.about);
-    if (settings.parcours && Array.isArray(settings.parcours.items)) state.parcours = sanitizeParcours(settings.parcours.items);
-
-    const photo = settings.profile ? safeImage(settings.profile.photo) : '';
-    if (photo) {
-      aboutPhoto.removeAttribute('srcset');   // sinon le navigateur garderait la photo par défaut
-      aboutPhoto.src = photo;
-    }
-
-    if (projectsSnap && !projectsSnap.empty) {
-      state.projects = sortProjects(projectsSnap.docs.map(d => ({ id: d.id, ...d.data() })));
-      state.projects.forEach(p => projectsById.set(p.id, p));
-    }
-    renderAll();
     openFromHash();
   } catch (err) {
-    console.warn('Contenu Firebase indisponible, affichage des contenus par défaut.', err);
-  } finally {
-    clearTimeout(safety);
-    root.classList.remove('remote-loading');
+    failed = true;
+    console.warn('Contenu Firebase indisponible.', err);
+  }
+  root.classList.remove('remote-loading');
+  state.info.cv ??= null;
+  syncCvButtons();
+  // Jamais de projets d'exemple à la place des vrais : on le dit et on propose de réessayer
+  if (failed && !state.projects) {
+    grid.replaceChildren();
+    filtersEl.replaceChildren();
+    emptyMsg.hidden = true;
+    errorBox.hidden = false;
+    $('#availability').hidden = true;
   }
 }
+// Recharger la page est plus sûr : certains navigateurs ne retentent pas un module dont le chargement a échoué
+$('#projects-retry').addEventListener('click', () => location.reload());
 
 function renderAll() {
   renderProfile();
@@ -507,8 +546,16 @@ else renderProjects();
 
 // Les contenus Firebase sont plus bas dans la page : on les charge juste après l'affichage du haut de page,
 // pour ne pas ralentir l'apparition du hero. Des squelettes s'affichent pendant l'attente.
+if (!isConfigured) { state.info.cv = null; syncCvButtons(); }
 if (isConfigured) {
-  root.classList.add('remote-loading');
+  // Visite suivante : le contenu déjà reçu s'affiche tout de suite, puis il est vérifié en arrière-plan
+  const cached = readCache();
+  if (cached) {
+    shownContent = JSON.stringify(cached);
+    applyContent(cached);
+  } else {
+    root.classList.add('remote-loading');
+  }
   const whenIdle = fn => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200));
   let started = false;
   const start = () => { if (!started) { started = true; whenIdle(loadRemoteContent); } };
@@ -762,6 +809,13 @@ function mailtoFallback(data) {
   location.href = `mailto:${state.about.email}?subject=${encodeURIComponent(data.subject || t('mail.subject'))}&body=${encodeURIComponent(body)}`;
 }
 
+function showFieldError(input, msg) {
+  if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  const box = $(`#${input.id}-err`);
+  box.textContent = msg;
+  box.hidden = !msg;
+}
+
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(form);
@@ -776,7 +830,7 @@ form.addEventListener('submit', async e => {
     email: !EMAIL_RE.test(data.email),
     message: data.message.length < 5
   };
-  Object.entries(invalid).forEach(([k, bad]) => form.elements[k].setAttribute('aria-invalid', String(bad)));
+  Object.entries(invalid).forEach(([k, bad]) => showFieldError(form.elements[k], bad ? t(`err.${k}`) : ''));
   const firstBad = Object.keys(invalid).find(k => invalid[k]);
   if (firstBad) {
     setStatus(t('form.required'), 'err');
@@ -808,7 +862,7 @@ form.addEventListener('submit', async e => {
     submitBtn.disabled = false;
   }
 });
-form.addEventListener('input', e => { if (e.target.hasAttribute('aria-invalid')) e.target.removeAttribute('aria-invalid'); });
+form.addEventListener('input', e => { if (e.target.hasAttribute('aria-invalid')) showFieldError(e.target, ''); });
 
 /* ---------------- Changement de langue : tout est réaffiché ---------------- */
 document.addEventListener('langchange', () => {
@@ -822,6 +876,7 @@ document.addEventListener('langchange', () => {
     stage.dataset.empty = t('noPhoto');
   }
   if (statusEl.textContent) setStatus('', '');
+  $$('[aria-invalid]', form).forEach(i => showFieldError(i, ''));
   restartTypewriter();
 });
 
