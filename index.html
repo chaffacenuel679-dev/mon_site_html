@@ -25,10 +25,10 @@
   <link rel="alternate" hreflang="en" href="https://chaffacenuel679-dev.github.io/mon_site_html/?lang=en" />
   <link rel="alternate" hreflang="x-default" href="https://chaffacenuel679-dev.github.io/mon_site_html/" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <!-- Grand écran seulement : évite un saut de mise en page ; sur mobile, l'affichage du texte passe avant les polices -->
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin media="(min-width: 861px)" />
+  <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin media="(min-width: 861px)" />
   <!-- Données structurées : aident Google à afficher correctement qui tu es -->
   <script type="application/ld+json">
   {
@@ -143,7 +143,7 @@
         <span class="visually-hidden" data-i18n="hero.roleSr">Je conçois des pièces mécaniques, des modèles 3D, des montages Arduino, des sites web et des solutions d'IA.</span>
         <span aria-hidden="true"><span data-i18n="hero.role">Je conçois</span> <span class="typed" id="typed">des pièces mécaniques</span><span class="caret"></span></span>
       </p>
-      <p class="hero-sub reveal-load" id="hero-sub" style="--d:.6s">
+      <p class="hero-sub" id="hero-sub">
         Étudiant en Génie Mécanique et Productique à l'INSTI Lokossa (Bénin), titulaire d'un
         Bac scientifique série D. Je relie l'ingénierie et la technologie : de la conception
         CAO à l'électronique embarquée et au web.
@@ -151,7 +151,7 @@
       <div class="hero-ctas reveal-load" style="--d:.75s">
         <a href="#projets" class="btn btn-accent magnet"><span data-i18n="cta.projects">Voir mes projets</span> <span class="arrow" aria-hidden="true">→</span></a>
         <a href="#contact" class="btn btn-ghost-light magnet" data-i18n="cta.contact">Me contacter</a>
-        <button type="button" class="btn btn-ghost-light magnet cv-download" hidden>
+        <button type="button" class="btn btn-ghost-light magnet cv-download">
           <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
           <span data-i18n="cta.cv">Mon CV</span>
         </button>
@@ -251,7 +251,7 @@
         <span class="corner tl" aria-hidden="true"></span><span class="corner bl" aria-hidden="true"></span>
       </div></div>
       <div class="about-badge">
-        <span class="badge-num">2026</span>
+        <span class="badge-num" id="badge-year">2026</span>
         <span class="badge-txt">INSTI Lokossa</span>
       </div>
     </div>
@@ -409,7 +409,7 @@
       <div class="filters reveal" id="filters" role="toolbar" aria-label="Filtrer les projets" data-i18n-attr="aria-label:projects.filters"></div>
     </header>
 
-    <div class="projects-grid" id="projects-grid" aria-live="polite">
+    <div class="projects-grid" id="projects-grid">
       <!-- Projets par défaut : remplacés automatiquement par ceux publiés depuis /admin.html -->
       <article class="project-card reveal" data-category="Mécanique & CAO">
         <div class="project-thumb placeholder" data-glyph="01"></div>
@@ -448,6 +448,10 @@
         </div>
       </article>
     </div>
+    <div class="projects-error" id="projects-error" role="status" hidden>
+      <p data-i18n="net.error">Les projets n'ont pas pu être chargés. Vérifiez votre connexion internet.</p>
+      <button type="button" class="btn btn-small" id="projects-retry" data-i18n="net.retry">Réessayer</button>
+    </div>
     <p class="projects-empty" id="projects-empty" hidden data-i18n="projects.empty">Aucun projet dans cette catégorie pour le moment.</p>
   </div>
 </section>
@@ -477,7 +481,7 @@
           <span><span class="cl-label" data-i18n="contact.location">Localisation</span><span class="cl-text" id="cl-location-text">Lokossa, Bénin</span></span>
         </div></li>
       </ul>
-      <button type="button" class="btn btn-ghost cv-download cv-contact reveal" hidden>
+      <button type="button" class="btn btn-ghost cv-download cv-contact reveal">
         <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         <span data-i18n="cta.cvLong">Télécharger mon CV (PDF)</span>
       </button>
@@ -487,11 +491,13 @@
       <div class="form-row">
         <div class="field">
           <label for="cf-name" data-i18n="form.name">Votre nom</label>
-          <input id="cf-name" name="name" type="text" autocomplete="name" maxlength="100" required placeholder="Jean Dupont" data-i18n-attr="placeholder:form.namePh" />
+          <input id="cf-name" name="name" type="text" autocomplete="name" maxlength="100" required placeholder="Jean Dupont" data-i18n-attr="placeholder:form.namePh" aria-describedby="cf-name-err" />
+          <p class="field-error" id="cf-name-err" hidden></p>
         </div>
         <div class="field">
           <label for="cf-email" data-i18n="form.email">Email</label>
-          <input id="cf-email" name="email" type="email" autocomplete="email" maxlength="200" required placeholder="jean@exemple.com" data-i18n-attr="placeholder:form.emailPh" />
+          <input id="cf-email" name="email" type="email" autocomplete="email" maxlength="200" required placeholder="jean@exemple.com" data-i18n-attr="placeholder:form.emailPh" aria-describedby="cf-email-err" />
+          <p class="field-error" id="cf-email-err" hidden></p>
         </div>
       </div>
       <div class="field">
@@ -500,7 +506,8 @@
       </div>
       <div class="field">
         <label for="cf-message" data-i18n="form.message">Message</label>
-        <textarea id="cf-message" name="message" rows="5" maxlength="5000" required placeholder="Décrivez votre projet ou votre demande…" data-i18n-attr="placeholder:form.messagePh"></textarea>
+        <textarea id="cf-message" name="message" rows="5" maxlength="5000" required placeholder="Décrivez votre projet ou votre demande…" data-i18n-attr="placeholder:form.messagePh" aria-describedby="cf-message-err"></textarea>
+        <p class="field-error" id="cf-message-err" hidden></p>
       </div>
       <!-- Piège anti-robots : invisible pour les humains -->
       <div class="hp" aria-hidden="true">

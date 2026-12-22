@@ -1,4 +1,5 @@
-Polices utilisées pour générer le CV PDF (converties de WOFF2 en TTF, sans modification).
+Polices du site (WOFF2) et du CV PDF (converties en TTF), sans modification du dessin.
+JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors
 Manrope — Copyright 2019 The Manrope Project Authors
 Fraunces — Copyright 2020 The Fraunces Project Authors
 Distribuées sous licence SIL Open Font License 1.1 (texte ci-dessous).
